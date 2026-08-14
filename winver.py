@@ -7,6 +7,52 @@ import subprocess
 import os
 import getpass
 
+# ==================== 多语言配置 ====================
+# 可修改此变量为 'zh' 或 'en' 切换语言
+LANG = 'zh'  # 支持 'zh' (中文) 或 'en' (英文)
+
+# 所有可翻译文本
+STRINGS = {
+    'window_title': {
+        'zh': '关于 GNU/Linux',
+        'en': 'About GNU/Linux'
+    },
+    'os_name_label': {
+        'zh': 'GNU/Linux 操作系统',
+        'en': 'GNU/Linux Operating System'
+    },
+    'version_prefix': {
+        'zh': '版本',
+        'en': 'Version'
+    },
+    'kernel_prefix': {
+        'zh': '基于 Linux 内核',
+        'en': 'based on Linux kernel'
+    },
+    'copyright': {
+        'zh': '© 自由软件基金会（FSF）及各自版权所有者。保留所有权利。',
+        'en': '© Free Software Foundation (FSF) and respective copyright holders. All rights reserved.'
+    },
+    'law': {
+        'zh': '\n\n\nGNU/Linux 操作系统及其用户界面受各国商标法和其他待颁布或已颁布的知识产权法保护。',
+        'en': '\n\n\nGNU/Linux operating system and its user interface are protected by trademark laws and other enacted or pending intellectual property laws in various countries.'
+    },
+    'license': {
+        'zh': '根据 GNU 通用公共许可证（GPL）第 3 版及其他开源许可协议，许可如下用户使用本产品：',
+        'en': 'Licensed to the following user under the GNU General Public License (GPL) version 3 and other open source license terms:'
+    },
+    'user_prefix': {
+        'zh': '\n\n\n许可给：',
+        'en': '\n\n\nLicensed to:'
+    },
+    'button_ok': {
+        'zh': '确定',
+        'en': 'OK'
+    }
+}
+
+# ==================== 核心功能 ====================
+
 try:
     from PIL import Image, ImageTk
     HAS_PIL = True
@@ -15,7 +61,7 @@ except ImportError:
 
 def get_system_info():
     info = {
-        'name': '通用 GNU/Linux',
+        'name': 'Unknown GNU/Linux Distrubtion',
         'version': '未知版本',
         'kernel': '未知',
         'arch': '未知',
@@ -82,8 +128,8 @@ def show_winver():
     info = get_system_info()
 
     root = tk.Tk()
-    root.title("关于 GNU/Linux")
-    root.geometry("500x500")
+    root.title(STRINGS['window_title'][LANG])
+    root.geometry("560x600")          # 适当加宽，适应英文长文本
     root.resizable(False, False)
 
     root.update_idletasks()
@@ -96,22 +142,21 @@ def show_winver():
     main_frame = tk.Frame(root, padx=20, pady=20)
     main_frame.pack(fill=tk.BOTH, expand=True)
 
-    # 列配置：第0列（Logo）宽度固定，第1列（名称）自适应内容，不扩展
-    main_frame.grid_columnconfigure(0, weight=0)  # Logo列不扩展
-    main_frame.grid_columnconfigure(1, weight=0)  # 名称列不扩展，紧挨Logo
+    # 列配置：第0列固定，第1列自适应
+    main_frame.grid_columnconfigure(0, weight=0)
+    main_frame.grid_columnconfigure(1, weight=1)  # 让右侧名称占据剩余空间
 
     row = 0
 
-    # ---------- 第一行：Logo 在左，发行版名称紧挨其右侧 ----------
+    # ---------- 第一行：Logo + 发行版名称 ----------
     logo_img = load_logo(info['id'], size=(90, 90))
     if logo_img:
         icon_label = tk.Label(main_frame, image=logo_img, bg=root.cget('bg'))
         icon_label.image = logo_img
     else:
         icon_label = tk.Label(main_frame, text="🐧", font=("Segoe UI Emoji", 48), bg=root.cget('bg'))
-    icon_label.grid(row=row, column=0, sticky='nw', padx=(0, 10), pady=(0, 10))
+    icon_label.grid(row=row, column=0, sticky='nw', padx=(0, 15), pady=(0, 10))
 
-    # 发行版名称，放在第1列，左对齐，不扩展，紧挨Logo
     name_font = font.Font(family="Arial", size=20, weight="bold")
     name_label = tk.Label(
         main_frame,
@@ -122,68 +167,71 @@ def show_winver():
     )
     name_label.grid(row=row, column=1, sticky='w', pady=(0, 10))
 
-    # 从下一行开始，所有文本放置在第0列，并跨两列（columnspan=2），从左侧开始
+    # 从下一行起，所有内容放在第0列，跨两列，左对齐
     row += 1
 
-    # ---------- 其余文本全部左对齐，从窗口最左侧开始 ----------
-    os_label = tk.Label(main_frame, text="GNU/Linux 操作系统", anchor='w', font=("Arial", 10))
+    # ---------- 其余文本 ----------
+    os_label = tk.Label(main_frame, text=STRINGS['os_name_label'][LANG], anchor='w', font=("Arial", 10))
     os_label.grid(row=row, column=0, columnspan=2, sticky='w', pady=(0, 5))
     row += 1
 
-    ver_kernel_text = f"版本 {info['version']}（OS内核版本 {info['kernel']}）"
-    ver_label = tk.Label(main_frame, text=ver_kernel_text, anchor='w', font=("Arial", 9))
+    # 版本与内核（组合动态数据）
+    version_text = f"{STRINGS['version_prefix'][LANG]} {info['version']}（{STRINGS['kernel_prefix'][LANG]} {info['kernel']}）"
+    ver_label = tk.Label(main_frame, text=version_text, anchor='w', font=("Arial", 9))
     ver_label.grid(row=row, column=0, columnspan=2, sticky='w', pady=(0, 10))
     row += 1
 
-    copyright_text = "© 自由软件基金会（FSF）及各自版权所有者。保留所有权利。"
+    # 版权
     copyright_label = tk.Label(
         main_frame,
-        text=copyright_text,
+        text=STRINGS['copyright'][LANG],
         anchor='w',
         font=("Arial", 9),
-        wraplength=450,
+        wraplength=480,
         justify='left'
     )
     copyright_label.grid(row=row, column=0, columnspan=2, sticky='w', pady=(0, 5))
     row += 1
 
-    law_text = "GNU/Linux 操作系统及其用户界面受各国商标法和其他待颁布或已颁布的知识产权法保护。"
+    # 法律
     law_label = tk.Label(
         main_frame,
-        text=law_text,
+        text=STRINGS['law'][LANG],
         anchor='w',
         font=("Arial", 9),
-        wraplength=450,
+        wraplength=480,
         justify='left'
     )
     law_label.grid(row=row, column=0, columnspan=2, sticky='w', pady=(0, 10))
     row += 1
 
-    gpl_text = "\n\n\n\n\n\n\n\n根据 GNU 通用公共许可证（GPL）第 3 版及其他开源许可协议，许可如下用户使用本产品："
-    gpl_label = tk.Label(
+    # 许可证
+    license_label = tk.Label(
         main_frame,
-        text=gpl_text,
+        text=STRINGS['license'][LANG],
         anchor='w',
         font=("Arial", 9),
-        wraplength=450,
+        wraplength=480,
         justify='left'
     )
-    gpl_label.grid(row=row, column=0, columnspan=2, sticky='w', pady=(0, 5))
+    license_label.grid(row=row, column=0, columnspan=2, sticky='w', pady=(0, 5))
     row += 1
 
+    # 用户名（带前缀）
+    user_text = f"{STRINGS['user_prefix'][LANG]}\n\n {info['user']}"
     user_label = tk.Label(
         main_frame,
-        text=f"      {info['user']}",
+        text=user_text,
         anchor='w',
         font=("Arial", 10, "bold")
     )
     user_label.grid(row=row, column=0, columnspan=2, sticky='w', pady=(0, 20))
     row += 1
 
-    # 底部确定按钮
+    # 底部按钮
     button_frame = tk.Frame(root)
     button_frame.pack(side=tk.BOTTOM, pady=15)
-    ok_button = tk.Button(button_frame, text="确定", command=root.destroy, width=9, height=1)
+    ok_button = tk.Button(button_frame, text=STRINGS['button_ok'][LANG], command=root.destroy, width=12, height=1)
     ok_button.pack()
 
     root.mainloop()
